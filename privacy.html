@@ -36,6 +36,11 @@
   plus the user key as built in iOS PromoRedemptionReporter.swift:81-87 and Android PromoKeys.
   NOTE: that engine defines NO retention for redemptions, sales or ledger entries (its only
   DELETE clears the hourly rate-limit rows), so section 13 claims none for it. Define one.
+  2026-11-30 (later): section 06 gained the sharing switch and the reworded incognito
+  sentence, from vault contract 01.01.01.34 section 6; "whether you share with followers"
+  added to the stored-data list (Worker users.sharing, endpoint POST /sharing). The D1
+  jurisdiction sentence was left untouched on instruction: its contradiction with vault
+  01.01.01.01 is logged there for a separate check.
   Have it reviewed before commercial reliance. Linked from the iOS paywall (App Review 3.1.2),
   the Play Data Safety declaration and the Google OAuth consent screen:
   https://anglerbook.fun/privacy.html
@@ -111,10 +116,12 @@
     <li><strong>A private random identifier</strong> generated on your device, and a <strong>short public code</strong>. The code is the thing you share with someone so they can follow you; the private identifier stays with you and acts as your key.</li>
     <li><strong>Your connections</strong> — who you follow, who follows you, and anyone you have blocked. Following is one-sided and needs no approval, so the App shows you who is following you and lets you follow back or block.</li>
     <li><strong>Daily standings</strong> — for each day you fished: the place key (the same beat name or grid square described in section&nbsp;05), the date, your catch count, the species and length of your biggest catch that day, and whether you chose to hide that day.</li>
+    <li><strong>Whether you share with followers</strong></li>
   </ul>
   <p><strong>What is not stored:</strong> GPS coordinates, photos, notes, your email, your Apple or Google account identifier, or anything from your journal beyond the counts and biggest-catch figures listed above.</p>
   <p><strong>Your fishing spots are not shared.</strong> The standings other anglers see carry no place at all — not a beat name, not a grid square, nothing. A buddy sees your catch count and your biggest fish for a day <em>only if they fished the same water that day</em>, and the App only ever asks for standings on water you fished yourself. Season standings are year totals with no place attached. The place key is stored for one purpose: so that two anglers who were on the same water can appear in the same table. It is never displayed to anyone and never used to show a buddy where you were.</p>
-  <p><strong>Fishing incognito.</strong> Any trip can be recorded incognito, which keeps it out of the daily standings entirely. It does not affect the anonymous statistics in section&nbsp;05.</p>
+  <p><strong>Sharing with followers.</strong> You can turn off sharing with followers at any time. While it is off, nothing new is sent, and the service leaves you out of every other angler’s daily and season standings, including what was sent before; turning it back on shows it again. A session keeps the setting it started with. You still see the standings and who follows you.</p>
+  <p><strong>Fishing incognito.</strong> Any session can be recorded incognito, which keeps that day on that water out of the daily standings; it still counts in the season standings. It does not affect the anonymous statistics in section&nbsp;05.</p>
   <p><strong>Leaving.</strong> You can unfollow and block from inside the App. To delete your Fishing Buddies record entirely — nickname, code, connections and standings — email <a href="mailto:support.anglerbook@glysk.eu">support.anglerbook@glysk.eu</a> and tell us your buddy code; we will delete it. This data is held in a Cloudflare D1 database.</p>
 
   <h2 id="guides"><span class="n">07</span>Fishing guides</h2>
