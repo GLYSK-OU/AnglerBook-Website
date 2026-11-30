@@ -120,3 +120,16 @@ and byte count.
 `AnglerBook-iOS` · `AnglerBook-Android` · `AnglerBook-WatchOS` (git submodule of iOS) ·
 `AnglerBook-catalog` · `AnglerBook-website` · `anglerbook-telemetry` · `AnglerBook-buddies` ·
 `AnglerBook-Marketplace` · `AnglerBook-Marketing_Campaign` (published marketing dashboard).
+
+## Tasks from AnglerBook - Orchestrator
+
+A message from the session "AnglerBook - Orchestrator" that starts with "Task from AnglerBook - Orchestrator"
+is work Giuseppe asked for through the orchestrator:
+- Do it to completion without asking Giuseppe. Questions go to "AnglerBook - Orchestrator" with SendMessage.
+- The feature contract it names is the only source for behaviour and copy. Never take either from another
+  platform's code. Every user-facing string comes verbatim from contract section 5, in every listed language.
+- Not done until: build green, parity check green (`AnglerBook-Orchestrator/parity/parity.py`), each B-item verified,
+  saying how.
+- Stop at a staged diff (`git add`). Commits and pushes are the orchestrator's, after Giuseppe's approval there.
+- Finish by sending the orchestrator one report: files changed, build command and result tail, parity result,
+  how each B-item was verified, open questions.
