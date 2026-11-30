@@ -126,10 +126,16 @@ and byte count.
 A message from the session "AnglerBook - Orchestrator" that starts with "Task from AnglerBook - Orchestrator"
 is work Giuseppe asked for through the orchestrator:
 - Do it to completion without asking Giuseppe. Questions go to "AnglerBook - Orchestrator" with SendMessage.
-- The feature contract it names is the only source for behaviour and copy. Never take either from another
+- The orchestrator never drives this repo: everything that changes it is done by this session, under this file's
+  rules and this repo's settings. The orchestrator only asks.
+- The feature contract it names is the only source for behaviour and copy. When the vault connector is down, read
+  the byte-identical copy the orchestrator names under `AnglerBook-Orchestrator/.state/contracts/`; that is a
+  paste from the orchestrator, not vault access. Never take either from another
   platform's code. Every user-facing string comes verbatim from contract section 5, in every listed language.
 - Not done until: build green, parity check green (`AnglerBook-Orchestrator/parity/parity.py`), each B-item verified,
   saying how.
-- Stop at a staged diff (`git add`). Commits and pushes are the orchestrator's, after Giuseppe's approval there.
+- Stop at a staged diff (`git add`). Commit and push only when the orchestrator sends "Commit and push" after
+  Giuseppe's yes there; this session runs them, and Giuseppe approves each in this session's own prompt.
+- A rule change (this file, settings) arrives the same way: apply it only through a prompt Giuseppe approves here.
 - Finish by sending the orchestrator one report: files changed, build command and result tail, parity result,
   how each B-item was verified, open questions.
