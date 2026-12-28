@@ -3,7 +3,8 @@
 <!--
   Environmental reports, public read-only view.
 
-  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8.
+  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8, with the
+  photos round of 01.01.01.47 (zero to three photos a report).
 
   GENERATED, NOT HAND-WRITTEN: reports.html, it/reports.html and de/reports.html
   share one template, and every contract string below was copied out of the
@@ -18,7 +19,9 @@
   B28 (loading, empty, error, stale), B31 (flagging, with the optional name and
   email the website adds), B32 (a person or illegal flag hides the report at
   once), B39 and B40 (only open, resolved and expired are ever shown; past
-  reports only under the status filter).
+  reports only under the status filter), B44 (the first photo in rows and
+  bubbles, the category icon where a report has none) and B45 (the detail photo
+  pager, absent where a report has no photo).
 
   NEVER suppress the Referer on this page (contract section 6): no
   <meta name="referrer"> and no referrerPolicy on the tile layer. The
@@ -212,6 +215,7 @@
 "envreport.detail.by_anonymous": "Anonyme Meldung",
 "envreport.detail.by_nickname": "Gemeldet von %@",
 "envreport.detail.flag": "Problem mit dieser Meldung melden",
+"envreport.detail.photo.position": "Foto %1$lld von %2$lld",
 "envreport.detail.seen_count": {
 "plural": {
 "one": "%lld weiterer Angler hat es auch gesehen",
@@ -234,13 +238,13 @@
 "envreport.flag.text": "Erzähl uns mehr (optional)",
 "envreport.flag.thanks": "Danke. Wir sehen uns jeden Hinweis an, meist innerhalb von zwei Tagen.",
 "envreport.flag.title": "Was stimmt nicht?",
+"envreport.mine.status.failed": "Senden fehlgeschlagen",
 "envreport.no_authority": "Eine Meldung alarmiert keine Behörden. Im Notfall wähle die Notrufnummer.",
 "envreport.page.subtitle": "Was Angler am Wasser bemerkt haben. Eine Karte zum Zustand der Angelplätze, nicht mehr.",
 "envreport.page.title": "Umweltmeldungen",
 "envreport.period.12m": "Letzte 12 Monate",
 "envreport.period.30d": "Letzte 30 Tage",
 "envreport.period.all": "Alle",
-"envreport.mine.status.failed": "Senden fehlgeschlagen",
 "envreport.retry": "Erneut versuchen",
 "envreport.rules.contact": "Fragen oder Beschwerden: %@",
 "envreport.status.open": "Offen",

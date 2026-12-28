@@ -1,8 +1,9 @@
 /* ==========================================================================
    Environmental reports, website view (read-only).
 
-   Contract: vault note 01.01.01.46.
-   Behaviours implemented here: B24 to B28, B31, B32, B39, B40, read-only.
+   Contract: vault note 01.01.01.46, with the photos round of 01.01.01.47.
+   Behaviours implemented here: B24 to B28, B31, B32, B39, B40, B44, B45,
+   read-only.
    No signal buttons and no hiding: those are app-only (contract section 6).
 
    Every visible string comes from the page's own
@@ -87,6 +88,16 @@
     return String(s).replace(/%lld|%@/, function () { return String(value); });
   }
   function tn(id, n) { return fill(t(id, n), formatNumber(n)); }
+
+  /* Section 5 writes the pager label with positional specifiers ("Photo %1$lld
+     of %2$lld"), which fill() above cannot do: it takes one value. Function
+     replacements again, so a formatted number carrying "$" is inserted
+     literally instead of being read as $& or $1. */
+  function fillPair(s, a, b) {
+    return String(s)
+      .replace(/%1\$lld/, function () { return formatNumber(a); })
+      .replace(/%2\$lld/, function () { return formatNumber(b); });
+  }
 
   function formatNumber(n) {
     try { return new Intl.NumberFormat(LANG).format(n); } catch (e) { return String(n); }
@@ -243,11 +254,70 @@
   }
 
   function photoURL(path) {
-    /* Contract section 4: photo and thumb are paths relative to the API
-       origin, always "/p/<key>", never absolute URLs. Anything else is not a
-       photo this page will load from. */
+    /* Contract section 4: the paths in photos, and thumb, are relative to the
+       API origin, always "/p/<key>", never absolute URLs. Anything else is
+       not a photo this page will load from. */
     if (typeof path !== 'string' || path.indexOf('/p/') !== 0) return null;
     return API + path;
+  }
+
+  /* Contract section 4, round two: a public report carries "photos", an array
+     of "/p/<key>" paths in order holding the cleared photos only, which may be
+     empty, and "thumb", a path or null. The single "photo" of round one is
+     gone. */
+  function photosOf(r) {
+    if (!r || !Array.isArray(r.photos)) return [];
+    /* Three is the contract's limit (B5 as replaced), so a longer array is a
+       Worker this page does not know; show the three it describes. */
+    return r.photos.map(photoURL).filter(function (u) { return !!u; }).slice(0, 3);
+  }
+
+  /* B44: lists and map bubbles show the first photo's small copy. "thumb"
+     follows the cover, including after a moderator removes the first photo
+     (B46), so it is read first and the cover photo itself is the fallback. */
+  function coverURL(r) {
+    return photoURL(r && r.thumb) || photosOf(r)[0] || null;
+  }
+
+  /* B44: with no photo, a row or bubble shows the category's icon in white on
+     the site's crest green, which is already the empty-photo background here.
+     One colour for every category, by the contract: the icon carries the
+     meaning, the colour carries the brand. Drawn inline so the page still
+     reaches no host but the Worker and the tile server (section 8), and none
+     is red or a warning sign (B1). */
+  var ICON_SHAPES = {
+    pollution: '<path d="M12 3.4s5.6 5.9 5.6 9.6a5.6 5.6 0 0 1-11.2 0C6.4 9.3 12 3.4 12 3.4z"/>',
+    garbage: '<path d="M5 7h14"/><path d="M10 4.6h4"/><path d="M9.6 10.6v6.8"/>' +
+      '<path d="M14.4 10.6v6.8"/><path d="M6.9 7l.8 12.1a1.4 1.4 0 0 0 1.4 1.3h5.8' +
+      'a1.4 1.4 0 0 0 1.4-1.3L17.1 7"/>',
+    behaviour: '<circle cx="12" cy="6.4" r="2.8"/>' +
+      '<path d="M7 20.6v-1.9c0-2.8 2.2-5 5-5s5 2.2 5 5v1.9"/>',
+    wildlife: '<ellipse cx="13.2" cy="12" rx="7.4" ry="4.6"/>' +
+      '<path d="M5.8 12 1.8 8.7v6.6z"/>' +
+      '<circle cx="16.6" cy="10.5" r="0.95" fill="currentColor" stroke="none"/>',
+    habitat: '<path d="M3 10.4q2.6-2.3 5.2 0t5.2 0 5.2 0"/>' +
+      '<path d="M3 15.4q2.6-2.3 5.2 0t5.2 0 5.2 0"/>',
+    other: '<circle cx="6" cy="12" r="1.7" fill="currentColor" stroke="none"/>' +
+      '<circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>' +
+      '<circle cx="18" cy="12" r="1.7" fill="currentColor" stroke="none"/>'
+  };
+
+  /* B44 again: on a bubble the icon carries the category name, because the
+     bubble has no text of its own. In a list row it is decorative, because the
+     row already says the category in words and a named icon would make a
+     screen reader read it twice. */
+  function categoryIcon(category, named) {
+    /* An own-property check, not ICON_SHAPES[category]: category comes from the
+       API, and "constructor" or "toString" would otherwise put the text of a
+       native function into the markup. */
+    var known = Object.prototype.hasOwnProperty.call(ICON_SHAPES, category);
+    var shape = known ? ICON_SHAPES[category] : ICON_SHAPES.other;
+    var naming = named
+      ? 'role="img" aria-label="' + escapeAttr(t('envreport.category.' + category)) + '"'
+      : 'aria-hidden="true"';
+    return '<svg class="rep-ico" viewBox="0 0 24 24" focusable="false" ' + naming +
+      ' fill="none" stroke="currentColor" stroke-width="1.9" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' + shape + '</svg>';
   }
 
   /* Named from section 5 only: the count for a cluster, the category for a
@@ -259,8 +329,10 @@
   }
 
   function bubbleHTML(c) {
-    var thumb = photoURL(c.seed.thumb || c.seed.photo);
-    var img = thumb ? '<img src="' + escapeAttr(thumb) + '" alt="">' : '';
+    var cover = coverURL(c.seed);
+    var img = cover
+      ? '<img src="' + escapeAttr(cover) + '" alt="">'
+      : categoryIcon(c.seed.category, true);
     var stack = c.members.length > 1
       ? '<div class="ab-bubble-stack s2"></div><div class="ab-bubble-stack s1"></div>' : '';
     var count = c.members.length > 1
@@ -349,13 +421,19 @@
 
       var thumb = document.createElement('div');
       thumb.className = 'rep-thumb';
-      var url = photoURL(r.thumb || r.photo);
+      var url = coverURL(r);
       if (url) {
         var img = document.createElement('img');
         img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-        dropOnError(img);
+        /* A cover that 404s during the five minutes the list and the photo
+           disagree falls back to the category icon, not to an empty tile. */
+        img.addEventListener('error', function () {
+          thumb.innerHTML = categoryIcon(r.category, false);
+        });
         img.src = url;
         thumb.appendChild(img);
+      } else {
+        thumb.innerHTML = categoryIcon(r.category, false);
       }
 
       var text = document.createElement('div');
@@ -411,13 +489,16 @@
     return p;
   }
 
-  /* Contract section 4, "API as built": GET /v1/reports answers exactly
-     {"schema": 1, "reports": [...], "cursor": "<opaque>" | null} and the
-     cursor goes back as ?cursor=. Read only that. An envelope this does not
-     recognise is a Worker that has changed, and the error state saying so is
-     better than a page that quietly shows nothing. */
+  /* Contract section 4, "API as built" with its round two block: GET
+     /v1/reports answers exactly {"schema": 2, "reports": [...], "cursor":
+     "<opaque>" | null} and the cursor goes back as ?cursor=. Read only that.
+     An envelope this does not recognise is a Worker that has changed, and the
+     error state saying so is better than a page that quietly shows nothing.
+     Schema 1 is refused for the same reason: it carried one "photo" and no
+     "photos", so every report would render without its picture. */
   function itemsOf(body) {
-    if (!body || typeof body !== 'object' || !Array.isArray(body.reports)) {
+    if (!body || typeof body !== 'object' || body.schema !== 2 ||
+        !Array.isArray(body.reports)) {
       throw new Error('unexpected envelope');
     }
     return { items: body.reports, cursor: body.cursor || null };
@@ -537,6 +618,143 @@
 
   /* ---------------------------------------------------------------- detail */
 
+  /* B45: the detail shows the report's photos as a horizontal pager with a
+     position indicator; with one photo there is no indicator; with no photo
+     the photo area is absent altogether.
+
+     The pager is a scroll-snap strip, not a pair of arrow buttons. Arrows
+     would need a "previous photo" and a "next photo" name, and section 5 gives
+     no such strings: inventing them here is exactly what the contract forbids.
+     A strip needs none. Swiping, a trackpad, a scrollbar and the arrow keys on
+     the focused strip all move it, and the strip carries the position string
+     as its accessible name, so the indicator is read rather than merely seen.
+
+     A photo that 404s is left in place: dropping one slide would renumber the
+     rest and make the indicator lie about how many photos the report has. */
+  function buildPhotos(r) {
+    var urls = photosOf(r);
+    if (!urls.length) return null;
+
+    if (urls.length === 1) {
+      var one = document.createElement('img');
+      one.className = 'rep-photo';
+      one.alt = ''; one.decoding = 'async';
+      dropOnError(one);
+      one.src = urls[0];
+      return one;
+    }
+
+    var wrap = document.createElement('div');
+
+    var pos = document.createElement('p');
+    pos.className = 'rep-pager-pos';
+    pos.id = 'rep-pager-pos';
+    /* The line is the strip's accessible name and also announces itself when
+       the photo changes, so moving the strip is heard and not only seen. */
+    pos.setAttribute('aria-live', 'polite');
+
+    var strip = document.createElement('div');
+    strip.className = 'rep-strip';
+    strip.tabIndex = 0;
+    strip.setAttribute('role', 'group');
+    strip.setAttribute('aria-labelledby', pos.id);
+
+    /* One slide that fails keeps its place, so the count stays true. All of
+       them failing means the report was hidden while a cached list still
+       showed it, and then there is no photo area at all rather than a strip of
+       blanks under "Photo 1 of 3". */
+    var failed = 0;
+    urls.forEach(function (u, n) {
+      var img = document.createElement('img');
+      img.alt = ''; img.decoding = 'async';
+      /* The first slide is the one on screen the moment the dialog opens, so
+         it loads eagerly; the other two wait until the strip is moved. */
+      img.loading = n === 0 ? 'eager' : 'lazy';
+      img.addEventListener('error', function () {
+        failed += 1;
+        /* A slide that fails usually means the report was hidden while a
+           cached list still offered it, so the others are about to fail too.
+           Lazy slides in a horizontal scroller may never be asked for, and
+           then the count could never complete and the strip would sit blank
+           under "Photo 1 of 3". A failure wakes the rest so they can answer.
+           They stay lazy while nothing has failed, which is the case that
+           saves the data. */
+        var rest = strip.querySelectorAll('img[loading="lazy"]');
+        for (var k = 0; k < rest.length; k += 1) { rest[k].loading = 'eager'; }
+        if (failed === urls.length && wrap.parentNode) {
+          wrap.parentNode.removeChild(wrap);
+        }
+      });
+      img.src = u;
+      strip.appendChild(img);
+    });
+
+    var ticking = false, settle = null;
+    function indexNow() {
+      var i = Math.round(strip.scrollLeft / (strip.clientWidth || 1));
+      if (i < 0) return 0;
+      return i > urls.length - 1 ? urls.length - 1 : i;
+    }
+    /* The line is a live region, so every write is an announcement. Write it
+       only when the words actually change, and let one writer own it at a
+       time: a key press states where it is going, and the scroll handler stays
+       quiet until the strip arrives there, instead of reading out every
+       position the smooth scroll passes through. */
+    var target = null;
+    function write(i) {
+      var line = fillPair(t('envreport.detail.photo.position'), i + 1, urls.length);
+      if (pos.textContent !== line) pos.textContent = line;
+    }
+    function mark(i) {
+      if (typeof i === 'number') { write(i); return; }
+      var now = indexNow();
+      if (target !== null) {
+        if (now !== target) return;
+        target = null;
+      }
+      write(now);
+    }
+    /* One key press, one photo. A focused scroll container answers the arrow
+       keys by itself, but by a step the browser chooses, which lands between
+       two photos until the snap catches up. */
+    strip.addEventListener('keydown', function (e) {
+      var step = e.key === 'ArrowRight' ? 1 : (e.key === 'ArrowLeft' ? -1 : 0);
+      if (!step || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      var i = indexNow() + step;
+      if (i < 0) i = 0;
+      if (i > urls.length - 1) i = urls.length - 1;
+      target = i;
+      strip.scrollTo({ left: i * (strip.clientWidth || 1), behavior: 'smooth' });
+      mark(i);
+    });
+    strip.addEventListener('scroll', function () {
+      /* One mark a frame while the strip is moving, so the line keeps up with
+         a drag without reading layout on every event. */
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(function () { ticking = false; mark(); });
+      }
+      /* And one more once it stops. Browsers coalesce scroll events, so the
+         event carrying the settled position is not guaranteed to arrive after
+         the snap animation ends, and that is the position the line states.
+         scrollend would say this directly but is not on every browser yet. */
+      if (settle) clearTimeout(settle);
+      settle = setTimeout(function () {
+        /* The strip has stopped, so whatever it says now is the truth, even if
+           it never landed exactly on a key press's target. */
+        settle = null;
+        target = null;
+        mark();
+      }, 120);
+    });
+    mark();
+
+    wrap.appendChild(strip);
+    wrap.appendChild(pos);
+    return wrap;
+  }
+
   function openDetail(r) {
     el.detailBody.textContent = '';
 
@@ -549,15 +767,8 @@
     st.textContent = statusLabel(r.status) + ' · ' + fill(t('envreport.detail.seen_on'), formatDay(r.seenDay));
     el.detailBody.appendChild(st);
 
-    var url = photoURL(r.photo || r.thumb);
-    if (url) {
-      var img = document.createElement('img');
-      img.className = 'rep-photo';
-      img.alt = ''; img.decoding = 'async';
-      dropOnError(img);
-      img.src = url;
-      el.detailBody.appendChild(img);
-    }
+    var photos = buildPhotos(r);
+    if (photos) el.detailBody.appendChild(photos);
 
     var c = document.createElement('p');
     c.className = 'rep-comment';
@@ -635,8 +846,11 @@
       headers: { 'Accept': 'application/json' }, credentials: 'omit'
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(function (body) {
-        var r = body && (body.report || body);
-        if (r && r.id && PUBLIC_STATUSES.indexOf(r.status) !== -1) openDetail(r);
+        /* The single report answers its own fields at the top level beside
+           "schema": 2 (contract section 4, round two). No other shape, for the
+           same reason itemsOf reads no other envelope. */
+        if (!body || typeof body !== 'object' || body.schema !== 2) return;
+        if (body.id && PUBLIC_STATUSES.indexOf(body.status) !== -1) openDetail(body);
       }).catch(function () { /* a 404 answers every non-public status alike */ });
   }
 

@@ -3,7 +3,8 @@
 <!--
   Environmental reports, public read-only view.
 
-  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8.
+  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8, with the
+  photos round of 01.01.01.47 (zero to three photos a report).
 
   GENERATED, NOT HAND-WRITTEN: reports.html, it/reports.html and de/reports.html
   share one template, and every contract string below was copied out of the
@@ -18,7 +19,9 @@
   B28 (loading, empty, error, stale), B31 (flagging, with the optional name and
   email the website adds), B32 (a person or illegal flag hides the report at
   once), B39 and B40 (only open, resolved and expired are ever shown; past
-  reports only under the status filter).
+  reports only under the status filter), B44 (the first photo in rows and
+  bubbles, the category icon where a report has none) and B45 (the detail photo
+  pager, absent where a report has no photo).
 
   NEVER suppress the Referer on this page (contract section 6): no
   <meta name="referrer"> and no referrerPolicy on the tile layer. The
@@ -212,6 +215,7 @@
 "envreport.detail.by_anonymous": "Segnalazione anonima",
 "envreport.detail.by_nickname": "Segnalata da %@",
 "envreport.detail.flag": "Segnala un problema con questa segnalazione",
+"envreport.detail.photo.position": "Foto %1$lld di %2$lld",
 "envreport.detail.seen_count": {
 "plural": {
 "one": "Anche %lld pescatore l'ha vista",
@@ -234,13 +238,13 @@
 "envreport.flag.text": "Dicci di più (facoltativo)",
 "envreport.flag.thanks": "Grazie. Esaminiamo ogni avviso, di solito entro due giorni.",
 "envreport.flag.title": "Cosa non va?",
+"envreport.mine.status.failed": "Invio non riuscito",
 "envreport.no_authority": "Una segnalazione non avvisa le autorità. In caso di emergenza chiama il numero di emergenza.",
 "envreport.page.subtitle": "Quello che i pescatori hanno notato in acqua. Una mappa dello stato degli spot di pesca, niente di più.",
 "envreport.page.title": "Segnalazioni ambientali",
 "envreport.period.12m": "Ultimi 12 mesi",
 "envreport.period.30d": "Ultimi 30 giorni",
 "envreport.period.all": "Tutte",
-"envreport.mine.status.failed": "Invio non riuscito",
 "envreport.retry": "Riprova",
 "envreport.rules.contact": "Domande o reclami: %@",
 "envreport.status.open": "Aperta",

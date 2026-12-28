@@ -3,7 +3,8 @@
 <!--
   Environmental reports, public read-only view.
 
-  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8.
+  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8, with the
+  photos round of 01.01.01.47 (zero to three photos a report).
 
   GENERATED, NOT HAND-WRITTEN: reports.html, it/reports.html and de/reports.html
   share one template, and every contract string below was copied out of the
@@ -18,7 +19,9 @@
   B28 (loading, empty, error, stale), B31 (flagging, with the optional name and
   email the website adds), B32 (a person or illegal flag hides the report at
   once), B39 and B40 (only open, resolved and expired are ever shown; past
-  reports only under the status filter).
+  reports only under the status filter), B44 (the first photo in rows and
+  bubbles, the category icon where a report has none) and B45 (the detail photo
+  pager, absent where a report has no photo).
 
   NEVER suppress the Referer on this page (contract section 6): no
   <meta name="referrer"> and no referrerPolicy on the tile layer. The
@@ -213,6 +216,7 @@
 "envreport.detail.by_anonymous": "Anonymous report",
 "envreport.detail.by_nickname": "Reported by %@",
 "envreport.detail.flag": "Report a problem with this report",
+"envreport.detail.photo.position": "Photo %1$lld of %2$lld",
 "envreport.detail.seen_count": {
 "plural": {
 "one": "%lld angler has seen it too",
@@ -235,13 +239,13 @@
 "envreport.flag.text": "Tell us more (optional)",
 "envreport.flag.thanks": "Thanks. We look at every flag, usually within two days.",
 "envreport.flag.title": "What's wrong?",
+"envreport.mine.status.failed": "Couldn't send",
 "envreport.no_authority": "A report does not alert the authorities. In an emergency, call the emergency number.",
 "envreport.page.subtitle": "What anglers have noticed on the water. A map of the state of fishing spots, nothing more.",
 "envreport.page.title": "Environmental reports",
 "envreport.period.12m": "Last 12 months",
 "envreport.period.30d": "Last 30 days",
 "envreport.period.all": "All",
-"envreport.mine.status.failed": "Couldn't send",
 "envreport.retry": "Try again",
 "envreport.rules.contact": "Questions or complaints: %@",
 "envreport.status.open": "Open",

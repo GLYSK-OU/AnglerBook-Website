@@ -216,3 +216,31 @@
   padding: 0;
   min-inline-size: 0;      /* a fieldset will not shrink below its content without this */
 }
+
+/* ---- Photos (round two: zero to three) ---- */
+
+/* B44: with no photo a row or bubble shows the category icon, white, centred
+   on the crest green that already backs an empty tile. The hosts keep their
+   own size; only the centring is added here, and a photo still fills them. */
+.rep-thumb, .ab-bubble-card { display: grid; place-items: center; }
+.rep-ico { width: 46%; height: 46%; color: #fff; }
+
+/* B45: the detail pager. A scroll-snap strip one photo wide, so a swipe, a
+   trackpad, the scrollbar or the arrow keys all move it; the strip is
+   focusable because it scrolls, and it is named by the position line below
+   it, which is the contract's own string. */
+.rep-strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 100%;
+  overflow-x: auto; scroll-snap-type: x mandatory;
+  border-radius: 6px; margin-bottom: 6px;
+  background: linear-gradient(160deg, #16543C 0%, #0A2C20 100%);
+}
+.rep-strip img {
+  display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover;
+  scroll-snap-align: start;
+}
+.rep-strip:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+.rep-pager-pos {
+  margin: 0 0 14px; color: var(--ink-soft);
+  font-size: 0.86rem; letter-spacing: 0.04em;
+}
