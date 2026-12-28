@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="it">
+<!--
+  Environmental reports, public read-only view.
+
+  Built from vault contract 01.01.01.46, sections 3, 5, 6 and 8.
+
+  GENERATED, NOT HAND-WRITTEN: reports.html, it/reports.html and de/reports.html
+  share one template, and every contract string below was copied out of the
+  contract's section 5 JSON by that template, so the three pages cannot drift
+  from the contract or from each other. Edit all three, never one.
+
+  Read-only on purpose (contract section 6): no signal buttons and no hiding.
+  The flag form is the notice mechanism.
+
+  Behaviours: B24 (two views, one filter set), B25 (clustering, C = 96, the
+  algorithm of vault 01.01.01.19 section 2), B26 (list order), B27 (detail),
+  B28 (loading, empty, error, stale), B31 (flagging, with the optional name and
+  email the website adds), B32 (a person or illegal flag hides the report at
+  once), B39 and B40 (only open, resolved and expired are ever shown; past
+  reports only under the status filter).
+
+  NEVER suppress the Referer on this page (contract section 6): no
+  <meta name="referrer"> and no referrerPolicy on the tile layer. The
+  OpenStreetMap tile policy wants the traffic to be identifiable.
+  No landing page links here yet. The noindex meta below keeps the page out of
+  search until it does, and comes off when those links go in.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segnalazioni ambientali · AnglerBook</title>
+<meta name="description" content="Quello che i pescatori hanno notato in acqua. Una mappa dello stato degli spot di pesca, niente di più.">
+<meta name="theme-color" content="#16543C">
+<!-- Comes off when the landing pages link here. Until then an indexed page
+     would be found before it is announced. -->
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="https://anglerbook.fun/it/reports.html">
+<link rel="alternate" hreflang="en" href="https://anglerbook.fun/reports.html">
+<link rel="alternate" hreflang="de" href="https://anglerbook.fun/de/reports.html">
+<link rel="alternate" hreflang="it" href="https://anglerbook.fun/it/reports.html">
+<link rel="alternate" hreflang="fr" href="https://anglerbook.fun/reports.html">
+<link rel="alternate" hreflang="x-default" href="https://anglerbook.fun/reports.html">
+<link rel="stylesheet" href="/assets/style.css">
+<link rel="stylesheet" href="/assets/leaflet/leaflet.css">
+<link rel="stylesheet" href="/assets/reports.css">
+<script src="/assets/theme.js"></script>
+</head>
+<body>
+<div id="site-controls">
+  <details class="lang-menu">
+    <summary class="lang-btn" aria-label="Lingua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/></svg><span>IT</span></summary>
+    <div class="lang-pop">
+      <a href="/reports.html">English</a>
+      <a href="/de/reports.html">Deutsch</a>
+      <a href="/it/reports.html" aria-current="true">Italiano</a>
+      <a href="/reports.html">Français</a>
+    </div>
+  </details>
+</div>
+
+<div class="wrap rep-head">
+  <a class="back" href="/it/">&larr; AnglerBook</a>
+  <h1>Segnalazioni ambientali</h1>
+  <p class="rep-lede">Quello che i pescatori hanno notato in acqua. Una mappa dello stato degli spot di pesca, niente di più.</p>
+  <p class="rep-notice">Una segnalazione non avvisa le autorità. In caso di emergenza chiama il numero di emergenza.</p>
+  <p class="rep-where">Le segnalazioni si inviano dall'app AnglerBook.</p>
+</div>
+
+<main class="wrap rep-body" id="rep-app">
+  <div class="rep-bar">
+    <div class="rep-switch">
+      <button type="button" id="rep-view-map" aria-pressed="true">Mappa</button>
+      <button type="button" id="rep-view-list" aria-pressed="false">Elenco</button>
+    </div>
+    <span class="rep-count" id="rep-count" aria-live="polite"></span>
+    <span class="rep-spacer"></span>
+    <details class="rep-filters" id="rep-filters">
+      <summary class="rep-filter-btn">Filtri</summary>
+      <div class="rep-filter-panel">
+        <fieldset class="rep-fieldset">
+          <legend>Categoria</legend>
+          <label><input type="checkbox" name="category" value="pollution" checked> Inquinamento</label>
+          <label><input type="checkbox" name="category" value="garbage" checked> Rifiuti</label>
+          <label><input type="checkbox" name="category" value="behaviour" checked> Comportamento in acqua</label>
+          <label><input type="checkbox" name="category" value="wildlife" checked> Fauna</label>
+          <label><input type="checkbox" name="category" value="habitat" checked> Danni al fiume</label>
+          <label><input type="checkbox" name="category" value="other" checked> Altro</label>
+        </fieldset>
+        <fieldset class="rep-fieldset">
+          <legend>Stato</legend>
+          <label><input type="radio" name="status" value="open" checked> Aperta</label>
+          <label><input type="radio" name="status" value="resolved"> Risolta</label>
+          <label><input type="radio" name="status" value="expired"> Passata</label>
+        </fieldset>
+        <fieldset class="rep-fieldset">
+          <legend>Periodo</legend>
+          <label><input type="radio" name="period" value="30d"> Ultimi 30 giorni</label>
+          <label><input type="radio" name="period" value="12m" checked> Ultimi 12 mesi</label>
+          <label><input type="radio" name="period" value="all"> Tutte</label>
+        </fieldset>
+        <fieldset class="rep-fieldset">
+          <legend>Zona</legend>
+          <label><input type="radio" name="area" value="map" checked> Zona mostrata sulla mappa</label>
+          <label><input type="radio" name="area" value="all"> Ovunque</label>
+        </fieldset>
+        <div class="rep-filter-foot">
+          <button type="button" class="rep-reset" data-rep-reset>Azzera filtri</button>
+        </div>
+      </div>
+    </details>
+  </div>
+
+  <div class="rep-skeleton is-hidden" id="rep-skeleton" aria-hidden="true"><div></div><div></div><div></div></div>
+  <p class="rep-stale is-hidden" id="rep-stale" role="status"></p>
+  <div class="rep-map is-hidden" id="rep-map"></div>
+  <div class="rep-list is-hidden" id="rep-list"></div>
+  <div class="rep-state is-hidden" id="rep-empty">
+    <p>Nessuna segnalazione qui con questi filtri.</p>
+    <p><button type="button" class="rep-action" data-rep-reset>Azzera filtri</button></p>
+  </div>
+  <div class="rep-state is-hidden" id="rep-error">
+    <p>Impossibile caricare le segnalazioni. Controlla la connessione e riprova.</p>
+    <p><button type="button" class="rep-action" data-rep-retry>Riprova</button></p>
+  </div>
+</main>
+
+<dialog class="rep-dialog" id="rep-detail">
+  <div class="rep-dialog-inner">
+    <button type="button" class="rep-dialog-close" data-rep-close>Chiudi</button>
+    <div id="rep-detail-body"></div>
+  </div>
+</dialog>
+
+<dialog class="rep-dialog" id="rep-flag" aria-labelledby="rep-flag-title">
+  <div class="rep-dialog-inner">
+    <button type="button" class="rep-dialog-close" data-rep-close>Chiudi</button>
+    <h2 id="rep-flag-title">Cosa non va?</h2>
+    <form id="rep-flag-form" class="rep-form">
+        <fieldset class="rep-reasons" aria-labelledby="rep-flag-title">
+<label class="rep-radio"><input type="radio" name="reason" value="person" required> Mostra o identifica una persona</label>
+        <label class="rep-radio"><input type="radio" name="reason" value="false" required> È falsa o fuorviante</label>
+        <label class="rep-radio"><input type="radio" name="reason" value="offensive" required> È offensiva</label>
+        <label class="rep-radio"><input type="radio" name="reason" value="illegal" required> È illegale</label>
+        <label class="rep-radio"><input type="radio" name="reason" value="other" required> Qualcos'altro</label>
+      </fieldset>
+      <label class="rep-field"><span>Dicci di più (facoltativo)</span><textarea name="text" maxlength="500"></textarea></label>
+      <label class="rep-field"><span>Il tuo nome (facoltativo)</span><input type="text" name="name" autocomplete="name" maxlength="100"></label>
+      <label class="rep-field"><span>La tua email (facoltativa, se vuoi una risposta)</span><input type="email" name="email" autocomplete="email"></label>
+      <div class="rep-turnstile" id="rep-turnstile"></div>
+      <div class="rep-form-foot">
+        <button type="submit" class="rep-action">Invia</button>
+      </div>
+    </form>
+    <p class="rep-form-msg" id="rep-flag-msg" role="status"></p>
+  </div>
+</dialog>
+
+<footer class="site-foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-mark">AnglerBook</div>
+        <p class="foot-credit">Un'app creata con amore per la pesca a mosca da <a href="https://glysk.eu" target="_blank" rel="noopener"><strong>GLYSK&nbsp;OÜ</strong></a>.</p>
+        <div class="foot-social">
+          <a href="https://www.facebook.com/profile.php?id=61591862342798" target="_blank" rel="noopener" aria-label="AnglerBook on Facebook"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.97h-1.51c-1.49 0-1.96.93-1.96 1.89v2.25h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg></a>
+          <a href="https://www.instagram.com/anglerbook.fun/" target="_blank" rel="noopener" aria-label="AnglerBook on Instagram"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41-.56-.22-.96-.48-1.38-.9-.42-.42-.68-.82-.9-1.38-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41 1.27-.06 1.65-.07 4.85-.07M12 0C8.74 0 8.33.01 7.05.07 5.78.13 4.9.33 4.14.63 3.35.94 2.68 1.35 2.01 2.01 1.35 2.68.94 3.35.63 4.14.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.31.79.72 1.46 1.38 2.13.67.66 1.34 1.07 2.13 1.38.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56.79-.31 1.46-.72 2.13-1.38.66-.67 1.07-1.34 1.38-2.13.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91-.31-.79-.72-1.46-1.38-2.13-.67-.66-1.34-1.07-2.13-1.38-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0z M12 5.84A6.16 6.16 0 1 0 12 18.16 6.16 6.16 0 0 0 12 5.84M12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8z M18.41 4.15a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/></svg></a>
+        </div>
+
+      </div>
+      <nav class="foot-links" aria-label="Piè di pagina">
+        <a href="/support.html">Assistenza</a>
+        <a href="/terms.html">Termini</a>
+        <a href="/privacy.html">Privacy</a>
+      </nav>
+    </div>
+    <div class="foot-beta">
+      <span class="foot-beta-label">Entra nella beta</span>
+      <a class="beta-btn" href="https://testflight.apple.com/join/9vwJfqD3" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+        iOS &middot; TestFlight
+      </a>
+      <a class="beta-btn" href="https://play.google.com/store/apps/details?id=eu.glysk.anglerbook" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M6 18c0 .55.45 1 1 1h1v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h2v3.5c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8C2.67 8 2 8.67 2 9.5v7c0 .83.67 1.5 1.5 1.5S5 17.33 5 16.5v-7C5 8.67 4.33 8 3.5 8zm17 0c-.83 0-1.5.67-1.5 1.5v7c0 .83.67 1.5 1.5 1.5s1.5-.67 1.5-1.5v-7c0-.83-.67-1.5-1.5-1.5zm-4.97-5.84l1.3-1.3c.2-.2.2-.51 0-.71-.2-.2-.51-.2-.71 0l-1.48 1.48C13.85 1.23 12.95 1 12 1c-.96 0-1.86.23-2.66.63L7.85.15c-.2-.2-.51-.2-.71 0-.2.2-.2.51 0 .71l1.31 1.31C6.97 3.26 6 5.01 6 7h12c0-1.99-.97-3.75-2.44-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>
+        Android &middot; Google Play
+      </a>
+    </div>
+    <p class="foot-legal">© <span id="yr">2026</span> <a href="https://glysk.eu" target="_blank" rel="noopener">GLYSK&nbsp;OÜ</a>. AnglerBook e lo stemma AnglerBook sono marchi di GLYSK&nbsp;OÜ. Apple, iPhone, Apple Watch e iCloud sono marchi di Apple Inc.</p>
+  </div>
+</footer>
+<script type="application/json" id="envreport-strings">{
+"envreport.area.all": "Ovunque",
+"envreport.area.map": "Zona mostrata sulla mappa",
+"envreport.browse.count": {
+"plural": {
+"one": "%lld segnalazione",
+"other": "%lld segnalazioni"
+}
+},
+"envreport.browse.empty": "Nessuna segnalazione qui con questi filtri.",
+"envreport.browse.error": "Impossibile caricare le segnalazioni. Controlla la connessione e riprova.",
+"envreport.browse.list": "Elenco",
+"envreport.browse.map": "Mappa",
+"envreport.browse.stale": "Segnalazioni caricate il %@.",
+"envreport.category.behaviour": "Comportamento in acqua",
+"envreport.category.garbage": "Rifiuti",
+"envreport.category.habitat": "Danni al fiume",
+"envreport.category.other": "Altro",
+"envreport.category.pollution": "Inquinamento",
+"envreport.category.wildlife": "Fauna",
+"envreport.detail.by_anonymous": "Segnalazione anonima",
+"envreport.detail.by_nickname": "Segnalata da %@",
+"envreport.detail.flag": "Segnala un problema con questa segnalazione",
+"envreport.detail.seen_count": {
+"plural": {
+"one": "Anche %lld pescatore l'ha vista",
+"other": "Anche %lld pescatori l'hanno vista"
+}
+},
+"envreport.detail.seen_on": "Vista il %@",
+"envreport.filter.area": "Zona",
+"envreport.filter.category": "Categoria",
+"envreport.filter.period": "Periodo",
+"envreport.filter.reset": "Azzera filtri",
+"envreport.filter.status": "Stato",
+"envreport.filter.title": "Filtri",
+"envreport.flag.false": "È falsa o fuorviante",
+"envreport.flag.illegal": "È illegale",
+"envreport.flag.offensive": "È offensiva",
+"envreport.flag.other": "Qualcos'altro",
+"envreport.flag.person": "Mostra o identifica una persona",
+"envreport.flag.send": "Invia",
+"envreport.flag.text": "Dicci di più (facoltativo)",
+"envreport.flag.thanks": "Grazie. Esaminiamo ogni avviso, di solito entro due giorni.",
+"envreport.flag.title": "Cosa non va?",
+"envreport.no_authority": "Una segnalazione non avvisa le autorità. In caso di emergenza chiama il numero di emergenza.",
+"envreport.page.subtitle": "Quello che i pescatori hanno notato in acqua. Una mappa dello stato degli spot di pesca, niente di più.",
+"envreport.page.title": "Segnalazioni ambientali",
+"envreport.period.12m": "Ultimi 12 mesi",
+"envreport.period.30d": "Ultimi 30 giorni",
+"envreport.period.all": "Tutte",
+"envreport.mine.status.failed": "Invio non riuscito",
+"envreport.retry": "Riprova",
+"envreport.rules.contact": "Domande o reclami: %@",
+"envreport.status.open": "Aperta",
+"envreport.status.past": "Passata",
+"envreport.status.resolved": "Risolta",
+"web.close": "Chiudi",
+"web.flag_email": "La tua email (facoltativa, se vuoi una risposta)",
+"web.flag_name": "Il tuo nome (facoltativo)",
+"web.reporting_here": "Le segnalazioni si inviano dall'app AnglerBook."
+}</script>
+<script>document.getElementById('yr').textContent = new Date().getFullYear();</script>
+<script src="/assets/leaflet/leaflet.js"></script>
+<script src="/assets/reports.js"></script>
+</body>
+</html>
